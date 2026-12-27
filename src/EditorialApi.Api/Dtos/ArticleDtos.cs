@@ -7,9 +7,14 @@ public record CreateArticleRequest(string? Title, string? Body)
     public Dictionary<string, string[]> Validate() => ArticleValidator.Check(Title, Body);
 }
 
-public record UpdateArticleRequest(string? Title, string? Body, ArticleStatus Status)
+public record UpdateArticleRequest(string? Title, string? Body, ArticleStatus Status, Guid RowVersion)
 {
-    public Dictionary<string, string[]> Validate() => ArticleValidator.Check(Title, Body);
+    public Dictionary<string, string[]> Validate()
+    {
+        var errors = ArticleValidator.Check(Title, Body);
+        if (RowVersion == Guid.Empty) errors["rowVersion"] = ["RowVersion is required."];
+        return errors;
+    }
 }
 
 internal static class ArticleValidator
@@ -24,8 +29,9 @@ internal static class ArticleValidator
 }
 
 public record ArticleResponse(
-    int Id, string Title, string Body, ArticleStatus Status, DateTime CreatedAtUtc)
+    int Id, string Title, string Body, ArticleStatus Status,
+    DateTime CreatedAtUtc, Guid RowVersion)
 {
     public static ArticleResponse From(Article a) =>
-        new(a.Id, a.Title, a.Body, a.Status, a.CreatedAtUtc);
+        new(a.Id, a.Title, a.Body, a.Status, a.CreatedAtUtc, a.RowVersion);
 }

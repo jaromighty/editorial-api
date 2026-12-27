@@ -57,17 +57,20 @@ Validation failures return an RFC 7807 problem-details body. No authentication y
   depends on.
 - **Migrations in the app, `EnsureCreated` in tests.** The app's schema is versioned through
   migrations; tests build the schema straight from the model for speed.
+- **Optimistic concurrency.** Nobody is blocked and conflicts are detected at save time, but someone
+  has to resolve the conflict.
 
 ## Testing
 
 Integration tests call the real HTTP pipeline through `WebApplicationFactory`. Currently covered:
-create then fetch, validation failure (400), and delete then fetch (404).
+create then fetch, validation failure (400), update then fetch, update with concurrency locking for two users,
+and delete then fetch (404).
 
 ## Roadmap
 
 - [x] Slice 1: Article entity, EF Core, create and get endpoints
 - [x] Slice 2: full CRUD, validation, integration tests
-- [ ] Slice 3: optimistic concurrency (HTTP 409 on conflicting edits)
+- [x] Slice 3: optimistic concurrency (HTTP 409 on conflicting edits)
 - [ ] Slice 4: JWT auth with Editor and Admin policies
 - [ ] Slice 5: GitHub Actions CI
 

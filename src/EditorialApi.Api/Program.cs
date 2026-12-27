@@ -48,10 +48,26 @@ app.MapPut("/articles/{id:int}", async (int id, UpdateArticleRequest request, Ap
     var article = await db.Articles.FindAsync(id);
     if (article is null) return Results.NotFound();
 
+    // Tell EF which version the client believes it is editing
+    db.Entry(article).Property(a => a.RowVersion).OriginalValue = request.RowVersion;
+
     article.Title = request.Title!;
     article.Body = request.Body!;
     article.Status = request.Status;
-    await db.SaveChangesAsync();
+    article.RowVersion = Guid.NewGuid();
+
+    try
+    {
+        await db.SaveChangesAsync();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        return Results.Problem(
+            title: "The article was modified by someone else.",
+            detail: "Reload the article and reapply your changes.",
+            statusCode: StatusCodes.Status409Conflict);
+    }
+
     return Results.Ok(ArticleResponse.From(article));
 });
 
